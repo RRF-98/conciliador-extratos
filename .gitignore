@@ -1,0 +1,23 @@
+node_modules/
+dist/
+
+# Prisma Client gerado - recriado por `npm run db:generate`
+src/generated/
+*.log
+
+# Segredos - NUNCA versionar
+.env
+.env.*
+!.env.example
+
+# Dados locais
+backups/
+uploads/
+tmp/
+pgdata/
+
+# Editor / SO
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

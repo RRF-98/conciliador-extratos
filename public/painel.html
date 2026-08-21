@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Conciliador - painel</title>
+    <link rel="stylesheet" href="/css/estilo.css" />
+  </head>
+  <body>
+    <main class="largo">
+      <h1 id="saudacao">Painel</h1>
+      <p id="identidade" class="subtitulo"></p>
+
+      <section>
+        <h2>Nova conciliacao</h2>
+        <form id="formularioNova" novalidate>
+          <label>
+            Nome
+            <input id="nome" name="nome" placeholder="Fevereiro 2026" required />
+          </label>
+
+          <div class="linha">
+            <label>
+              Tolerancia de dias (D+-N)
+              <input id="toleranciaDias" name="toleranciaDias" type="number" min="0" max="30" value="3" />
+            </label>
+
+            <label>
+              Tolerancia de valor (R$)
+              <input id="toleranciaValor" name="toleranciaValor" value="0.00" />
+            </label>
+
+            <label>
+              Score minimo (fuzzy)
+              <input id="scoreMinimoFuzzy" name="scoreMinimoFuzzy" type="number" min="0.5" max="1" step="0.01" value="0.82" />
+            </label>
+          </div>
+
+          <button id="criar" type="submit">Criar e abrir</button>
+        </form>
+      </section>
+
+      <section>
+        <h2>Suas conciliacoes</h2>
+        <p id="vazio" class="ajuda oculto">Nenhuma conciliacao ainda.</p>
+        <table id="tabela" class="tabela oculto">
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Status</th>
+              <th>Lancamentos</th>
+              <th>Conciliados</th>
+              <th>Criada em</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="corpoTabela"></tbody>
+        </table>
+      </section>
+
+      <button id="sair" type="button" class="secundario">Sair</button>
+
+      <p id="aviso" class="aviso"></p>
+    </main>
+
+    <script type="module" src="/js/painel.js"></script>
+  </body>
+</html>

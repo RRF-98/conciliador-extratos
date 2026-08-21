@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Conciliador - segundo fator</title>
+    <link rel="stylesheet" href="/css/estilo.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Segundo fator</h1>
+      <p id="instrucao" class="subtitulo">Carregando...</p>
+
+      <section id="configuracao" class="oculto">
+        <p class="ajuda">
+          Cadastre esta chave no app autenticador (Google Authenticator, Aegis, 1Password)
+          usando "inserir chave manualmente":
+        </p>
+        <p id="segredo" class="segredo"></p>
+      </section>
+
+      <form id="formulario" class="oculto" novalidate>
+        <label>
+          <span id="rotuloCodigo">Codigo de 6 digitos</span>
+          <input id="codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code" required />
+        </label>
+
+        <button id="enviar" type="submit">Confirmar</button>
+        <button id="usarRecuperacao" type="button" class="secundario oculto">
+          Usar codigo de recuperacao
+        </button>
+      </form>
+
+      <section id="recuperacao" class="oculto">
+        <h2 style="font-size: 16px">Guarde os codigos de recuperacao</h2>
+        <p class="ajuda">Aparecem uma unica vez. Servem se voce perder o celular.</p>
+        <ul id="listaCodigos" class="codigos"></ul>
+        <button id="irAoPainel" type="button">Ja anotei, ir ao painel</button>
+      </section>
+
+      <p id="aviso" class="aviso"></p>
+    </main>
+
+    <script type="module" src="/js/dois-fatores.js"></script>
+  </body>
+</html>

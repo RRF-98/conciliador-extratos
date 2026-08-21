@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Conciliador - entrar</title>
+    <link rel="stylesheet" href="/css/estilo.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Conciliador</h1>
+      <p class="subtitulo">Entre com e-mail ou nome de usuario.</p>
+
+      <form id="formulario" novalidate>
+        <label>
+          E-mail ou usuario
+          <input id="identificador" name="identificador" autocomplete="username" required />
+        </label>
+
+        <label>
+          Senha
+          <input id="senha" name="senha" type="password" autocomplete="current-password" required />
+        </label>
+
+        <button id="entrar" type="submit">Entrar</button>
+        <button id="cadastrar" type="button" class="secundario">Criar conta</button>
+      </form>
+
+      <p id="aviso" class="aviso"></p>
+
+      <p class="rodape">Depois da senha vem o segundo fator. Sessao so vale apos o 2FA.</p>
+    </main>
+
+    <script type="module" src="/js/login.js"></script>
+  </body>
+</html>

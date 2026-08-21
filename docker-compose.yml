@@ -1,0 +1,50 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: conciliador-db
+    restart: unless-stopped
+    # CAMADA 1 (rede): bind APENAS em loopback. O Postgres nao fica exposto na LAN
+    # nem na internet. Sem 127.0.0.1 o Docker publica em 0.0.0.0 e fura o firewall
+    # do Windows via regra de NAT.
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    environment:
+      POSTGRES_USER: ${DB_SUPERUSER:-postgres}
+      POSTGRES_PASSWORD: ${DB_SUPERUSER_PASSWORD:?defina DB_SUPERUSER_PASSWORD no .env}
+      POSTGRES_DB: ${DB_NAME:-conciliador}
+      # Sem isto o initdb gera pg_hba.conf com `trust` para conexoes locais e
+      # para o loopback DO CONTAINER: qualquer processo dentro do container
+      # conectaria como superuser sem senha. Conexao vinda do host ja exigia
+      # scram, mas defesa em profundidade nao aceita uma barreira so.
+      POSTGRES_INITDB_ARGS: "--auth-local=scram-sha-256 --auth-host=scram-sha-256"
+      # Roles de aplicacao criadas pelo initdb (ver docker/initdb/01-roles.sh)
+      APP_DB_NAME: ${DB_NAME:-conciliador}
+      APP_OWNER_USER: ${DB_OWNER_USER:-conciliador_owner}
+      APP_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?defina DB_OWNER_PASSWORD no .env}
+      APP_RUNTIME_USER: ${DB_APP_USER:-conciliador_app}
+      APP_RUNTIME_PASSWORD: ${DB_APP_PASSWORD:?defina DB_APP_PASSWORD no .env}
+      APP_SHADOW_DB: ${DB_SHADOW_NAME:-conciliador_shadow}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+      - ./backups:/backups
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_SUPERUSER:-postgres} -d ${DB_NAME:-conciliador}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    command:
+      - postgres
+      - -c
+      - log_connections=on
+      - -c
+      - log_disconnections=on
+      - -c
+      - log_statement=ddl
+      - -c
+      - log_min_duration_statement=1000
+
+volumes:
+  pgdata:
+    name: conciliador-pgdata

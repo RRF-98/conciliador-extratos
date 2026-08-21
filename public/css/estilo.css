@@ -1,0 +1,322 @@
+/* Front minimo: legivel e sem dependencia. O foco do projeto e o back-end. */
+
+:root {
+  --fundo: #10151c;
+  --cartao: #171e28;
+  --borda: #26313f;
+  --texto: #e6edf5;
+  --apagado: #94a3b8;
+  --acento: #3b82f6;
+  --erro: #f87171;
+  --ok: #4ade80;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--fundo);
+  color: var(--texto);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+main {
+  width: 100%;
+  max-width: 460px;
+  background: var(--cartao);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  padding: 28px;
+}
+
+h1 {
+  margin: 0 0 4px;
+  font-size: 22px;
+}
+
+.subtitulo {
+  margin: 0 0 20px;
+  color: var(--apagado);
+  font-size: 14px;
+}
+
+label {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 14px;
+  color: var(--apagado);
+}
+
+input {
+  width: 100%;
+  margin-top: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: #0d121a;
+  color: var(--texto);
+  font-size: 15px;
+}
+
+input:focus {
+  outline: 2px solid var(--acento);
+  outline-offset: 1px;
+}
+
+button {
+  width: 100%;
+  margin-top: 8px;
+  padding: 11px 14px;
+  border: 1px solid var(--acento);
+  border-radius: 8px;
+  background: var(--acento);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.secundario {
+  background: transparent;
+  color: var(--texto);
+  border-color: var(--borda);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.aviso {
+  margin-top: 16px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  display: none;
+  white-space: pre-line;
+}
+
+.aviso.erro {
+  display: block;
+  border: 1px solid var(--erro);
+  color: var(--erro);
+}
+
+.aviso.ok {
+  display: block;
+  border: 1px solid var(--ok);
+  color: var(--ok);
+}
+
+.ajuda {
+  margin: 4px 0 16px;
+  font-size: 13px;
+  color: var(--apagado);
+}
+
+.segredo {
+  padding: 12px;
+  border: 1px dashed var(--borda);
+  border-radius: 8px;
+  background: #0d121a;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 15px;
+  letter-spacing: 1px;
+  word-break: break-all;
+}
+
+.codigos {
+  margin: 12px 0 0;
+  padding: 12px;
+  list-style: none;
+  border: 1px solid var(--ok);
+  border-radius: 8px;
+  font-family: ui-monospace, Consolas, monospace;
+  columns: 2;
+}
+
+.acoes {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.acao {
+  padding: 14px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  text-align: left;
+  background: #0d121a;
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.acao {
+  cursor: pointer;
+}
+
+.acao:hover {
+  border-color: var(--acento);
+}
+
+.acao span {
+  display: block;
+  margin-top: 4px;
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--apagado);
+}
+
+/* Marca visivel de que a funcao ainda nao existe - o botao clica e explica. */
+.acao .pendente {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 8px;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+.rodape {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--borda);
+  font-size: 13px;
+  color: var(--apagado);
+}
+
+.oculto {
+  display: none;
+}
+
+/* --- Telas de conciliacao (Etapas 3 a 5) ---------------------------------- */
+
+body:has(main.largo) {
+  align-items: flex-start;
+}
+
+main.largo {
+  max-width: 1080px;
+}
+
+section {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--borda);
+}
+
+h2 {
+  margin: 0 0 12px;
+  font-size: 17px;
+}
+
+h3 {
+  margin: 22px 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.linha > label,
+.linha > button {
+  flex: 1 1 180px;
+}
+
+input[type="file"] {
+  padding: 8px;
+  background: #0d121a;
+}
+
+.tabela {
+  width: 100%;
+  margin-top: 6px;
+  border-collapse: collapse;
+  font-size: 14px;
+  display: block;
+  overflow-x: auto;
+}
+
+.tabela th,
+.tabela td {
+  padding: 7px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--borda);
+  white-space: nowrap;
+}
+
+.tabela th {
+  color: var(--apagado);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.tabela td.numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabela td.apagado {
+  color: var(--apagado);
+}
+
+.cartoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.cartao {
+  padding: 12px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: #0d121a;
+}
+
+.cartao.destaque {
+  border-color: var(--erro);
+}
+
+.cartao-rotulo {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: var(--apagado);
+}
+
+.cartao strong {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.etiqueta {
+  display: inline-block;
+  min-width: 22px;
+  padding: 1px 7px;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--apagado);
+}
+
+.lista-avisos {
+  margin: 12px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.lista-avisos .apagado {
+  color: var(--apagado);
+}

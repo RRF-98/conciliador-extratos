@@ -1,0 +1,11 @@
+# Shell scripts rodam dentro de container Linux. Com CRLF o kernel le o  como
+# parte do shebang e falha com "/bin/sh^M: bad interpreter".
+*.sh text eol=lf
+docker/initdb/* text eol=lf
+
+# Demais fontes: LF no repositorio.
+*.ts text eol=lf
+*.prisma text eol=lf
+*.yml text eol=lf
+*.json text eol=lf
+*.md text eol=lf

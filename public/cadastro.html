@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Conciliador - criar conta</title>
+    <link rel="stylesheet" href="/css/estilo.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Criar conta</h1>
+      <p class="subtitulo">Senha com 12+ caracteres, contendo letra e caractere especial.</p>
+
+      <form id="formulario" novalidate>
+        <label>
+          Nome
+          <input id="nome" name="nome" autocomplete="name" required />
+        </label>
+
+        <label>
+          Nome de usuario
+          <input id="usuario" name="usuario" autocomplete="username" required />
+        </label>
+
+        <label>
+          E-mail
+          <input id="email" name="email" type="email" autocomplete="email" required />
+        </label>
+
+        <label>
+          Senha
+          <input id="senha" name="senha" type="password" autocomplete="new-password" required />
+        </label>
+
+        <label>
+          Confirmar senha
+          <input id="confirmacao" name="confirmacao" type="password" autocomplete="new-password" required />
+        </label>
+
+        <button id="criar" type="submit">Cadastrar</button>
+        <button id="voltar" type="button" class="secundario">Voltar ao login</button>
+      </form>
+
+      <p id="aviso" class="aviso"></p>
+
+      <p class="rodape">
+        Nao coletamos CPF: a conciliacao nao usa esse dado, entao ele nao e pedido.
+      </p>
+    </main>
+
+    <script type="module" src="/js/cadastro.js"></script>
+  </body>
+</html>

@@ -1,0 +1,336 @@
+// Conciliador de extratos bancarios - schema de dados
+//
+// Decisoes registradas:
+// - SEM CPF. LGPD, principio da necessidade: a conciliacao nao usa CPF para nada.
+//   Nao coletar elimina cifragem de coluna, indice cego e politica de retencao.
+// - Dinheiro em Decimal(14,2). NUNCA float: 0.1 + 0.2 nao da 0.3 em binario, e
+//   erro de centavo invalida a conciliacao inteira.
+// - Todo timestamp com timezone. Extrato cruza fuso; DateTime sem tz corrompe D+-N.
+// - Todo dado do usuario pendurado em User com escopo explicito. Nenhuma query
+//   de dominio roda sem filtro por userId.
+
+generator client {
+  // Prisma 7: o client e gerado dentro do projeto, nao mais dentro de node_modules.
+  // Codigo gerado nao vai para o git (ver .gitignore) - e recriado por `db:generate`.
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+  // Prisma 7 removeu `url`/`directUrl` do schema. A conexao de MIGRATION vive em
+  // prisma.config.ts (role conciliador_owner, com DDL) e a de RUNTIME e injetada
+  // no PrismaClient por driver adapter (role conciliador_app, sem DDL).
+  // A separacao da camada 2 continua valendo - so mudou onde ela e declarada.
+}
+
+// ---------------------------------------------------------------------------
+// Identidade e autenticacao
+// ---------------------------------------------------------------------------
+
+model User {
+  id String @id @default(uuid()) @db.Uuid
+
+  /// Sempre normalizado para lowercase antes de gravar. Postgres compara texto
+  /// case-sensitive, entao A@x.com e a@x.com criariam duas contas sem isso.
+  email           String  @unique
+  /// Login alternativo ao e-mail. Tambem normalizado para lowercase, tambem
+  /// UNIQUE - dois identificadores diferentes nao podem apontar para contas
+  /// diferentes com a mesma grafia.
+  usuario         String  @unique @db.VarChar(32)
+  nome            String  @db.VarChar(120)
+  /// Hash argon2id. A string ja carrega salt e parametros.
+  senhaHash       String
+  emailVerificado Boolean @default(false)
+
+  /// Segredo TOTP cifrado com AES-256-GCM (camada 3). Bytes, nao String:
+  /// guarda nonce + ciphertext + authTag sem custo de encoding.
+  totpSecretCifrado Bytes?
+  totpAtivo         Boolean @default(false)
+
+  criadoEm     DateTime  @default(now()) @db.Timestamptz(6)
+  atualizadoEm DateTime  @updatedAt @db.Timestamptz(6)
+  desativadoEm DateTime? @db.Timestamptz(6)
+
+  sessoes            Session[]
+  tokens             Token[]
+  codigosRecuperacao RecoveryCode[]
+  conciliacoes       Conciliacao[]
+  auditoria          AuditLog[]
+
+  @@index([criadoEm])
+  @@map("usuario")
+}
+
+/// Sessao opaca. Escolhida em vez de JWT porque e revogavel de imediato:
+/// logout, troca de senha e deteccao de invasao matam a sessao no banco.
+model Session {
+  id String @id @default(uuid()) @db.Uuid
+
+  /// SHA-256 do token que vai no cookie. O token em claro NUNCA e persistido:
+  /// dump de banco vazado nao entrega sessao ativa.
+  tokenHash String @unique
+
+  userId String @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// Sessao so vale depois do 2FA. Antes disso e sessao parcial e nao da acesso.
+  totpValidado Boolean @default(false)
+
+  criadoEm    DateTime  @default(now()) @db.Timestamptz(6)
+  expiraEm    DateTime  @db.Timestamptz(6)
+  ultimoUsoEm DateTime  @default(now()) @db.Timestamptz(6)
+  revogadaEm  DateTime? @db.Timestamptz(6)
+
+  /// Rastreia rotacao de sessao pos-login (defesa contra session fixation).
+  rotacionadaDeId String? @db.Uuid
+
+  ip        String? @db.Inet
+  userAgent String? @db.VarChar(255)
+
+  @@index([userId])
+  @@index([expiraEm])
+  @@map("sessao")
+}
+
+enum TipoToken {
+  VERIFICACAO_EMAIL
+  RESET_SENHA
+}
+
+/// Token de uso unico para verificacao de e-mail e reset de senha.
+model Token {
+  id String @id @default(uuid()) @db.Uuid
+
+  /// Igual a Session: guarda o hash, nunca o token em claro.
+  tokenHash String    @unique
+  tipo      TipoToken
+
+  userId String @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  criadoEm DateTime  @default(now()) @db.Timestamptz(6)
+  expiraEm DateTime  @db.Timestamptz(6)
+  usadoEm  DateTime? @db.Timestamptz(6)
+
+  @@index([userId, tipo])
+  @@index([expiraEm])
+  @@map("token")
+}
+
+/// Codigo de recuperacao do 2FA. Sem isso, trocar de celular = perder a conta.
+model RecoveryCode {
+  id String @id @default(uuid()) @db.Uuid
+
+  /// Hash argon2id, mesmo tratamento de senha: o codigo e credencial completa.
+  codigoHash String
+
+  userId String @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  criadoEm DateTime  @default(now()) @db.Timestamptz(6)
+  usadoEm  DateTime? @db.Timestamptz(6)
+
+  @@index([userId])
+  @@map("codigo_recuperacao")
+}
+
+// ---------------------------------------------------------------------------
+// Dominio: conciliacao
+// ---------------------------------------------------------------------------
+
+enum StatusConciliacao {
+  RASCUNHO
+  PROCESSANDO
+  CONCLUIDA
+  FALHA
+}
+
+model Conciliacao {
+  id String @id @default(uuid()) @db.Uuid
+
+  userId String @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  nome   String            @db.VarChar(160)
+  status StatusConciliacao @default(RASCUNHO)
+
+  /// Tolerancia de data D+-N. Default 3, conforme o escopo do projeto.
+  toleranciaDias Int @default(3)
+  /// Tolerancia absoluta de valor, em reais. 0 = casamento exato de centavo.
+  toleranciaValor Decimal @default(0) @db.Decimal(14, 2)
+
+  /// Score minimo (0..1) para aceitar match fuzzy de descricao.
+  scoreMinimoFuzzy Float @default(0.82)
+
+  criadoEm     DateTime  @default(now()) @db.Timestamptz(6)
+  atualizadoEm DateTime  @updatedAt @db.Timestamptz(6)
+  processadoEm DateTime? @db.Timestamptz(6)
+  erroMensagem String?
+
+  lancamentos Lancamento[]
+  matches     Match[]
+
+  @@index([userId, criadoEm])
+  @@map("conciliacao")
+}
+
+enum OrigemLancamento {
+  /// Veio do extrato do banco (OFX/CSV).
+  BANCO
+  /// Veio da planilha de controle do usuario.
+  CONTROLE
+}
+
+model Lancamento {
+  id String @id @default(uuid()) @db.Uuid
+
+  conciliacaoId String      @db.Uuid
+  conciliacao   Conciliacao @relation(fields: [conciliacaoId], references: [id], onDelete: Cascade)
+
+  origem OrigemLancamento
+
+  /// Data do lancamento. @db.Date: hora nao existe em extrato e so atrapalha D+-N.
+  data  DateTime @db.Date
+  /// Negativo = debito, positivo = credito. Decimal, nunca float.
+  valor Decimal  @db.Decimal(14, 2)
+
+  descricao String @db.VarChar(500)
+  /// Descricao normalizada (lowercase, sem acento, sem ruido) usada no fuzzy.
+  /// Materializada porque normalizar em tempo de query impede uso de indice.
+  descricaoNormalizada String @db.VarChar(500)
+
+  /// Hash de (origem, data, valor, descricaoNormalizada). Serve para DETECTAR
+  /// duplicata, que e um resultado do relatorio. Por isso NAO e unique:
+  /// a duplicata precisa ser gravada para poder ser reportada.
+  hashDedup String @db.Char(64)
+
+  /// Numero da linha no arquivo de origem, para o usuario localizar a divergencia.
+  linhaOrigem Int?
+  /// Identificador do proprio banco (FITID no OFX), quando existir.
+  idExterno String? @db.VarChar(120)
+
+  criadoEm DateTime @default(now()) @db.Timestamptz(6)
+
+  itensMatch MatchItem[]
+
+  @@index([conciliacaoId, origem])
+  @@index([conciliacaoId, data])
+  @@index([conciliacaoId, hashDedup])
+  @@map("lancamento")
+}
+
+enum TipoMatch {
+  /// Mesma data, mesmo valor, descricao equivalente.
+  EXATO
+  /// Dentro da tolerancia de data e/ou valor.
+  TOLERANCIA
+  /// Descricao com grafia diferente, aceita por similaridade.
+  FUZZY
+  /// N lancamentos do controle somam 1 lancamento do banco (parcelado).
+  PARCELADO
+}
+
+model Match {
+  id String @id @default(uuid()) @db.Uuid
+
+  conciliacaoId String      @db.Uuid
+  conciliacao   Conciliacao @relation(fields: [conciliacaoId], references: [id], onDelete: Cascade)
+
+  tipo  TipoMatch
+  /// Confianca 0..1. EXATO = 1.
+  score Float
+
+  /// Diferenca observada, para o relatorio explicar por que casou.
+  difDias  Int     @default(0)
+  difValor Decimal @default(0) @db.Decimal(14, 2)
+
+  criadoEm DateTime @default(now()) @db.Timestamptz(6)
+
+  itens MatchItem[]
+
+  @@index([conciliacaoId, tipo])
+  @@map("match")
+}
+
+enum PapelMatch {
+  BANCO
+  CONTROLE
+}
+
+/// Tabela de juncao. Existe porque PARCELADO e N:1 (varios lancamentos do
+/// controle para um do banco) - dois campos FK em Match nao modelariam isso.
+model MatchItem {
+  matchId String @db.Uuid
+  match   Match  @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  lancamentoId String     @db.Uuid
+  lancamento   Lancamento @relation(fields: [lancamentoId], references: [id], onDelete: Cascade)
+
+  papel PapelMatch
+
+  @@id([matchId, lancamentoId])
+  @@index([lancamentoId])
+  @@map("match_item")
+}
+
+// ---------------------------------------------------------------------------
+// Camada 4: auditoria
+// ---------------------------------------------------------------------------
+
+enum AcaoAudit {
+  REGISTRO
+  LOGIN_OK
+  LOGIN_FALHA
+  /// Senha correta, mas a conta estava sob bloqueio temporario por rajada de
+  /// falhas. Separado de LOGIN_FALHA para nao realimentar o proprio contador.
+  LOGIN_BLOQUEADO
+  /// Credencial correta, e-mail ainda nao confirmado.
+  LOGIN_EMAIL_NAO_VERIFICADO
+  TOTP_OK
+  TOTP_FALHA
+  LOGOUT
+  SENHA_ALTERADA
+  SENHA_RESET_SOLICITADO
+  EMAIL_VERIFICADO
+  TOTP_ATIVADO
+  TOTP_DESATIVADO
+  CODIGO_RECUPERACAO_USADO
+  UPLOAD_ARQUIVO
+  CONCILIACAO_CRIADA
+  CONCILIACAO_PROCESSADA
+  EXPORT_GERADO
+  CONTA_DESATIVADA
+  ALERTA_SEGURANCA
+}
+
+/// Trilha append-only. O role de runtime perde UPDATE e DELETE nesta tabela
+/// via scripts/harden-db.ts, entao nem a propria aplicacao consegue reescrever
+/// o historico depois de gravado.
+model AuditLog {
+  id BigInt @id @default(autoincrement())
+
+  /// Nullable + SetNull: se a conta for excluida, a trilha sobrevive anonimizada.
+  /// Apagar a auditoria junto destruiria a evidencia de um eventual incidente.
+  userId String? @db.Uuid
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  acao AcaoAudit
+  /// E-mail tentado no login, quando ainda nao ha usuario resolvido.
+  /// Guardado para correlacionar ataque de forca bruta.
+  alvo String? @db.VarChar(255)
+
+  ip        String? @db.Inet
+  userAgent String? @db.VarChar(255)
+
+  /// Contexto extra. NUNCA recebe senha, token, segredo TOTP ou dado de extrato.
+  metadata Json?
+
+  quando DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([userId, quando])
+  @@index([acao, quando])
+  @@index([alvo, quando])
+  @@map("audit_log")
+}

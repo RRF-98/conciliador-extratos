@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Conciliador - conciliacao</title>
+    <link rel="stylesheet" href="/css/estilo.css" />
+  </head>
+  <body>
+    <main class="largo">
+      <h1 id="titulo">Conciliacao</h1>
+      <p id="parametros" class="subtitulo"></p>
+
+      <section>
+        <h2>1. Importar arquivos</h2>
+        <p class="ajuda">
+          Formatos aceitos: OFX (1.x e 2.x), CSV e XLSX. O formato e detectado pelo
+          conteudo, nao pela extensao.
+        </p>
+
+        <div class="linha">
+          <label>
+            Extrato do banco
+            <input id="arquivoBanco" type="file" accept=".ofx,.csv,.txt,.xlsx" />
+          </label>
+
+          <label>
+            Planilha de controle
+            <input id="arquivoControle" type="file" accept=".ofx,.csv,.txt,.xlsx" />
+          </label>
+        </div>
+
+        <button id="enviar" type="button">Enviar arquivos</button>
+        <ul id="avisosImportacao" class="lista-avisos"></ul>
+      </section>
+
+      <section>
+        <h2>2. Conciliar</h2>
+        <button id="processar" type="button">Processar conciliacao</button>
+      </section>
+
+      <section id="resultado" class="oculto">
+        <h2>3. Resultado</h2>
+        <div id="totais" class="cartoes"></div>
+
+        <h3>So no banco <span id="contaBanco" class="etiqueta"></span></h3>
+        <table class="tabela"><tbody id="listaBanco"></tbody></table>
+
+        <h3>So no controle <span id="contaControle" class="etiqueta"></span></h3>
+        <table class="tabela"><tbody id="listaControle"></tbody></table>
+
+        <h3>Duplicados <span id="contaDuplicados" class="etiqueta"></span></h3>
+        <table class="tabela"><tbody id="listaDuplicados"></tbody></table>
+
+        <h3>Conciliados <span id="contaConciliados" class="etiqueta"></span></h3>
+        <table class="tabela"><tbody id="listaConciliados"></tbody></table>
+
+        <div class="linha">
+          <button id="baixarXlsx" type="button" class="secundario">Baixar XLSX</button>
+          <button id="baixarPdf" type="button" class="secundario">Baixar PDF</button>
+          <button id="comparar" type="button" class="secundario">Comparar com a anterior</button>
+        </div>
+
+        <div id="comparacao" class="oculto"></div>
+      </section>
+
+      <button id="voltar" type="button" class="secundario">Voltar ao painel</button>
+
+      <p id="aviso" class="aviso"></p>
+    </main>
+
+    <script type="module" src="/js/conciliacao.js"></script>
+  </body>
+</html>
